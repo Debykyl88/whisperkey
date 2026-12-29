@@ -297,6 +297,24 @@ def test_clean_removes_optional_atx_closing_hashes():
     assert clean("> ## - Title ##") == "- Title"
 
 
+def test_clean_removes_trailing_heading_attributes():
+    assert clean("## Install {#install}") == "Install"
+    assert clean("## Install ## {#install .wide}") == "Install"
+    assert clean('> ### Setup {.wide lang=en title="First step"}') == "Setup"
+    assert clean("## Install {#install} ##\nNext.") == "Install\nNext."
+    assert chapters("## Install {#install .wide}\n\nBody.") == [("Install", "Body.")]
+
+
+def test_clean_keeps_literal_braces_and_attributes_outside_headings():
+    assert clean("## The {name} field") == "The {name} field"
+    assert clean("## Use {x}") == "Use {x}"
+    assert clean("## Placeholder {...}") == "Placeholder {...}"
+    assert clean("## See {#install} first") == "See {#install} first"
+    assert clean("## Use {#id and words}") == "Use {#id and words}"
+    assert clean("## Example `{#id}`") == "Example {#id}"
+    assert clean("Text {#id}\n{.wide}") == "Text {#id}\n{.wide}"
+
+
 def test_clean_keeps_literal_heading_hashes():
     assert clean("## C#") == "C#"
     assert clean("## Issue #5") == "Issue #5"

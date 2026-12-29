@@ -337,12 +337,16 @@ def _clean_markup(text: str) -> str:
         lambda match: match[1].capitalize() + ":" + (f" {match[2]}" if match[2] else ""), text,
     )
     text = _read_tables(text)
-    # Strip closing hashes before inline markup or entities can expose literal hashes.
+    # Strip heading suffixes before inline markup or entities can expose literal hashes.
     # Keep the opener until list cleanup so heading text cannot become another block.
+    atx = r"^((?: {0,3}>[ \t]?)* {0,3}#{1,6}(?=[ \t]).*?)(?<![ \t])[ \t]+"
+    attribute = r"""(?:[#.]-*\w[\w:.-]*|[\w:-]+=(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s{}"']+))"""
+    # A Pandoc attribute block can follow the closing hashes. Leave ordinary braces alone.
     text = re.sub(
-        r"^((?: {0,3}>[ \t]?)* {0,3}#{1,6}(?=[ \t]).*?)[ \t]+#+[ \t]*$",
+        atx + rf"\{{[ \t]*{attribute}(?:[ \t]+{attribute})*[ \t]*\}}(?:[ \t]+#+)?[ \t]*$",
         r"\1", text, flags=re.M,
     )
+    text = re.sub(atx + r"#+[ \t]*$", r"\1", text, flags=re.M)
     # Shield HTML examples (including URLs in attributes) until after URL cleanup.
     # Match escaped punctuation too, so escaped backticks don't start a span.
     html_code: dict[str, str] = {}
